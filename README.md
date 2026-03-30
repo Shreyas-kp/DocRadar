@@ -60,7 +60,19 @@ python3 "search_engine_hdfs copy 2.py" \
 Notes:
 - `--source` makes runs non-interactive (recommended for servers/cron jobs).
 - `--mode auto` also works; it chooses HDFS when path looks like HDFS and CLI is available.
-- If your cluster uses `hadoop fs` wrappers, set `--hdfs-cmd` accordingly.
+- If your cluster uses `hadoop fs` wrappers, run with `--hdfs-cmd "hadoop fs"`.
+
+## Batch Query Mode
+
+```bash
+# Run one query and exit (no interactive prompt)
+python3 "search_engine_hdfs copy 2.py" \
+  --mode hdfs \
+  --source "/user/$USER/input_docs" \
+  --hdfs-cmd "hadoop fs" \
+  --query "mapreduce" \
+  --index-file "_index.json"
+```
 
 ## Useful Options
 

@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import shlex
 import subprocess
 import re
 import tempfile
@@ -343,10 +344,30 @@ def _looks_like_hdfs_path(path):
     return value.startswith("hdfs://") or value.startswith("/")
 
 
+def _split_cli_command(command_text):
+    text = str(command_text or "").strip()
+    if not text:
+        return ["hdfs"]
+    return shlex.split(text)
+
+
+def _hdfs_cli_prefix(hdfs_cmd):
+    parts = _split_cli_command(hdfs_cmd)
+    if parts == ["hdfs"]:
+        return ["hdfs", "dfs"]
+    if parts == ["hadoop"]:
+        return ["hadoop", "fs"]
+    return parts
+
+
+def _hdfs_cli_command(hdfs_cmd, action_parts):
+    return _hdfs_cli_prefix(hdfs_cmd) + list(action_parts)
+
+
 def _hdfs_available(hdfs_cmd):
     try:
         probe = subprocess.run(
-            [hdfs_cmd, "dfs", "-ls", "/"],
+            _hdfs_cli_command(hdfs_cmd, ["-ls", "/"]),
             capture_output=True,
             text=True,
             check=False,
@@ -366,7 +387,7 @@ def _parse_hdfs_datetime(date_text, time_text):
 
 def list_hdfs_files(root_path, hdfs_cmd="hdfs"):
     root = normalize_hdfs_root_key(root_path)
-    cmd = [hdfs_cmd, "dfs", "-ls", "-R", root]
+    cmd = _hdfs_cli_command(hdfs_cmd, ["-ls", "-R", root])
     result = subprocess.run(
         cmd,
         capture_output=True,
@@ -402,7 +423,7 @@ def list_hdfs_files(root_path, hdfs_cmd="hdfs"):
 
 def read_hdfs_text_file(file_path, hdfs_cmd="hdfs"):
     result = subprocess.run(
-        [hdfs_cmd, "dfs", "-cat", str(file_path)],
+        _hdfs_cli_command(hdfs_cmd, ["-cat", str(file_path)]),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -862,7 +883,12 @@ def parse_args():
     parser.add_argument(
         "--hdfs-cmd",
         default="hdfs",
-        help="HDFS CLI command (default: hdfs).",
+        help="HDFS CLI command prefix (examples: 'hdfs', 'hdfs dfs', 'hadoop', 'hadoop fs').",
+    )
+    parser.add_argument(
+        "--query",
+        default="",
+        help="Run one query in non-interactive mode and exit.",
     )
     parser.add_argument(
         "--rebuild",
@@ -964,6 +990,18 @@ def main():
         return
 
     print("Ready! Type your search query (type 'exit' to quit)\n")
+
+    if args.query:
+        results = search(args.query, index, doc_freq, doc_lengths, total_docs)
+        if not results:
+            print("No results found")
+            return
+
+        print("Results:")
+        for doc, score in results[:10]:
+            rel_path = files_meta.get(doc, {}).get("relative_path", doc)
+            print(f"{rel_path} (score: {score:.4f})")
+        return
 
     while True:
         query = input("Search: ")
