@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+
+# Virtual environment
+.venv/
+venv/
+
+# Tooling and editor
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Project generated artifacts
+_index.json
+search_index.json
+failed_files.log
+downloads_run.log
+
+# Optional large artifacts
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
