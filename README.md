@@ -1,6 +1,6 @@
 # DocRadar
 
-DocRadar is an incremental document indexing and search tool for local directories.
+DocRadar is an incremental document indexing, ranking and search tool for local directories.
 
 It recursively scans a selected root folder, extracts text from multiple file types, updates only changed files, removes stale entries, and supports ranked search over the latest index.
 
@@ -27,20 +27,45 @@ It recursively scans a selected root folder, extracts text from multiple file ty
 - `_index.json`: Persistent incremental index (generated)
 - `failed_files.log`: Last run failure details (generated)
 
-## Quick Start
+## Quick Start (Windows)
 
 ```powershell
 # 1) Activate venv (optional if already active)
 .\.venv\Scripts\Activate.ps1
 
 # 2) Run DocRadar
-python "search_engine_hdfs copy.py" --index-file "_index.json" --failed-log "failed_files.log"
+python "search_engine_hdfs copy 2.py" --index-file "_index.json" --failed-log "failed_files.log"
 ```
+
+## Quick Start (Linux / Cloudera)
+
+```bash
+# Local filesystem mode on Linux
+python3 "search_engine_hdfs copy 2.py" \
+  --mode local \
+  --source "/home/$USER/data" \
+  --index-file "_index.json" \
+  --failed-log "failed_files.log"
+```
+
+```bash
+# HDFS mode on edge node / Cloudera host with hdfs CLI configured
+python3 "search_engine_hdfs copy 2.py" \
+  --mode hdfs \
+  --source "/user/$USER/input_docs" \
+  --index-file "_index.json" \
+  --failed-log "failed_files.log"
+```
+
+Notes:
+- `--source` makes runs non-interactive (recommended for servers/cron jobs).
+- `--mode auto` also works; it chooses HDFS when path looks like HDFS and CLI is available.
+- If your cluster uses `hadoop fs` wrappers, set `--hdfs-cmd` accordingly.
 
 ## Useful Options
 
 ```powershell
-python "search_engine_hdfs copy.py" \
+python "search_engine_hdfs copy 2.py" \
   --index-file "_index.json" \
   --failed-log "failed_files.log" \
   --skip-patterns "*.parts,*.tmp,*.crdownload,*.zip" \
